@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Web Fundamentals — Interactive Slides</title>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Clash+Display:wght@600;700&family=Cabinet+Grotesk:wght@400;500;700&display=swap" rel="stylesheet"/>
+<style>
+/* ═══════════════════════════════════════════
+   ROOT & RESET
+═══════════════════════════════════════════ */
+:root {
+  --bg:       #080810;
+  --surface:  #111118;
+  --border:   #22222e;
+  --border2:  #2e2e3e;
+  --text:     #e2e2f0;
+  --muted:    #55556a;
+  --green:    #7fff6e;
+  --pink:     #ff6ef7;
+  --blue:     #6eb5ff;
+  --yellow:   #ffe06e;
+  --orange:   #ff9a6e;
+  --r:        14px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'Cabinet Grotesk',sans-serif;}
+
+/* ═══════════════════════════════════════════
+   SLIDE ENGINE
+═══════════════════════════════════════════ */
+.deck{position:relative;width:100vw;height:100vh;overflow:hidden;}
+
+.slide{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;
+  padding:40px 56px;
+  opacity:0;pointer-events:none;
+  transform:translateX(60px);
+  transition:opacity .45s cubic-bezier(.4,0,.2,1),transform .45s cubic-bezier(.4,0,.2,1);
+  overflow:hidden;
+}
+.slide.active{opacity:1;pointer-events:all;transform:translateX(0);}
+.slide.exit{opacity:0;transform:translateX(-60px);}
+
+/* Noise grain overlay */
+.slide::before{
+  content:'';position:absolute;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:0;
+}
+.slide > *{position:relative;z-index:1;}
+
+/* ═══════════════════════════════════════════
+   NAV BAR
+═══════════════════════════════════════════ */
+.navbar{
+  position:fixed;bottom:28px;left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;gap:10px;
+  background:rgba(17,17,24,0.9);backdrop-filter:blur(12px);
+  border:1px solid var(--border2);border-radius:50px;
+  padding:10px 18px;z-index:100;
+}
+.nav-btn{
+  width:36px;height:36px;border-radius:50%;border:1.5px solid var(--border2);
+  background:transparent;color:var(--muted);font-size:1rem;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;transition:all .2s;
+}
+.nav-btn:hover{border-color:var(--blue);color:var(--blue);}
+.nav-dots{display:flex;gap:7px;align-items:center;}
+.dot{
+  width:7px;height:7px;border-radius:50%;background:var(--border2);
+  cursor:pointer;transition:all .3s;
+}
+.dot.active{background:var(--green);width:22px;border-radius:4px;}
+.slide-counter{font-family:'Fira Code',monospace;font-size:.7rem;color:var(--muted);min-width:44px;text-align:center;}
+
+/* ═══════════════════════════════════════════
+   SHARED COMPONENTS
+═══════════════════════════════════════════ */
+.chip{
+  display:inline-block;padding:3px 12px;border-radius:20px;
+  font-family:'Fira Code',monospace;font-size:.68rem;letter-spacing:1px;
+  text-transform:uppercase;margin-bottom:14px;
+}
+.chip-green{background:rgba(127,255,110,.12);color:var(--green);border:1px solid rgba(127,255,110,.25);}
+.chip-pink {background:rgba(255,110,247,.12);color:var(--pink); border:1px solid rgba(255,110,247,.25);}
+.chip-blue {background:rgba(110,181,255,.12);color:var(--blue); border:1px solid rgba(110,181,255,.25);}
+.chip-yellow{background:rgba(255,224,110,.12);color:var(--yellow);border:1px solid rgba(255,224,110,.25);}
+
+h1.slide-title{font-family:'Clash Display',sans-serif;font-size:clamp(2rem,4.5vw,3.2rem);font-weight:700;line-height:1.1;margin-bottom:8px;}
+h2.slide-title{font-family:'Clash Display',sans-serif;font-size:clamp(1.6rem,3.5vw,2.4rem);font-weight:700;line-height:1.15;margin-bottom:8px;}
+.slide-sub{color:var(--muted);font-size:.95rem;margin-bottom:28px;}
+
+.code-block{
+  background:#09090e;border:1px solid var(--border2);border-radius:10px;
+  padding:16px 20px;font-family:'Fira Code',monospace;font-size:.8rem;
+  line-height:1.75;overflow-x:auto;position:relative;
+}
+.code-block .tag   {color:var(--pink);}
+.code-block .attr  {color:var(--blue);}
+.code-block .val   {color:var(--green);}
+.code-block .com   {color:var(--muted);}
+.code-block .fn    {color:var(--yellow);}
+.code-block .kw    {color:var(--orange);}
+.code-block .str   {color:var(--green);}
+.code-block .plain {color:var(--text);}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px;flex:1;min-height:0;}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:20px;}
+
+/* ═══════════════════════════════════════════
+   SLIDE 1 — TITLE / INTRO
+═══════════════════════════════════════════ */
+#slide-0{
+  justify-content:center;align-items:flex-start;
+  background:radial-gradient(ellipse 70% 60% at 80% 50%, rgba(110,181,255,.07) 0%, transparent 70%),
+             radial-gradient(ellipse 40% 40% at 10% 80%, rgba(127,255,110,.05) 0%, transparent 60%);
+}
+.big-title{
+  font-family:'Clash Display',sans-serif;
+  font-size:clamp(3rem,7vw,5.5rem);font-weight:700;line-height:1;
+  margin:20px 0 16px;
+}
+.big-title span{display:block;}
+.big-title .t1{color:var(--text);}
+.big-title .t2{
+  background:linear-gradient(90deg,var(--green),var(--blue));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.intro-desc{max-width:520px;color:var(--muted);line-height:1.7;font-size:1rem;margin-bottom:32px;}
+.topic-pills{display:flex;flex-wrap:wrap;gap:10px;}
+.pill{
+  padding:8px 18px;border-radius:30px;font-size:.82rem;font-weight:500;
+  border:1.5px solid;cursor:default;transition:transform .2s;
+}
+.pill:hover{transform:translateY(-2px);}
+.pill-g{color:var(--green);border-color:rgba(127,255,110,.3);background:rgba(127,255,110,.07);}
+.pill-p{color:var(--pink); border-color:rgba(255,110,247,.3);background:rgba(255,110,247,.07);}
+.pill-b{color:var(--blue); border-color:rgba(110,181,255,.3);background:rgba(110,181,255,.07);}
+.pill-y{color:var(--yellow);border-color:rgba(255,224,110,.3);background:rgba(255,224,110,.07);}
+.slide-num-big{
+  position:absolute;right:56px;top:40px;
+  font-family:'Fira Code',monospace;font-size:6rem;font-weight:700;
+  color:rgba(255,255,255,.03);line-height:1;pointer-events:none;
+}
+
+/* ═══════════════════════════════════════════
+   SLIDE 2 — HTML BASICS
+═══════════════════════════════════════════ */
+#slide-1{
+  background:radial-gradient(ellipse 50% 50% at 90% 10%, rgba(127,255,110,.06) 0%, transparent 60%);
+}
+.html-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:20px;flex:1;min-height:0;}
+.tag-cards{display:flex;flex-direction:column;gap:10px;overflow-y:auto;}
+.tag-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:13px 16px;display:flex;align-items:flex-start;gap:14px;
+  cursor:pointer;transition:border-color .2s,transform .2s;
+}
+.tag-card:hover{border-color:var(--green);transform:translateX(4px);}
+.tag-card.highlight{border-color:var(--green);background:rgba(127,255,110,.05);}
+.tc-badge{
+  font-family:'Fira Code',monospace;font-size:.75rem;color:var(--green);
+  background:rgba(127,255,110,.1);border:1px solid rgba(127,255,110,.2);
+  border-radius:6px;padding:3px 8px;white-space:nowrap;flex-shrink:0;margin-top:1px;
+}
+.tc-info strong{display:block;font-size:.85rem;font-weight:600;margin-bottom:2px;}
+.tc-info p{font-size:.78rem;color:var(--muted);line-height:1.5;}
+.html-preview{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+  padding:20px;display:flex;flex-direction:column;gap:14px;overflow-y:auto;
+}
+.preview-rendered{
+  border:1.5px dashed var(--border2);border-radius:8px;padding:16px;
+  background:#0c0c14;font-family:Georgia,serif;
+}
+.preview-rendered h1{font-size:1.3rem;font-weight:700;margin-bottom:6px;color:var(--text);}
+.preview-rendered h2{font-size:1rem;font-weight:700;margin-bottom:4px;color:var(--text);}
+.preview-rendered p{font-size:.82rem;color:#aaa;line-height:1.5;margin-bottom:6px;}
+.preview-rendered a{color:var(--blue);font-size:.82rem;}
+.preview-rendered ul{padding-left:18px;font-size:.82rem;color:#aaa;}
+.preview-rendered img-placeholder{display:block;width:100%;height:50px;background:#1e1e2a;border-radius:4px;text-align:center;line-height:50px;font-size:.7rem;color:var(--muted);}
+
+/* ═══════════════════════════════════════════
+   SLIDE 3 — FLEXBOX PLAYGROUND
+═══════════════════════════════════════════ */
+#slide-2{
+  background:radial-gradient(ellipse 60% 50% at 15% 80%, rgba(255,110,247,.05) 0%, transparent 60%);
+}
+.flex-playground-wrap{flex:1;min-height:0;display:flex;flex-direction:column;gap:16px;}
+.fx-preview{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+  padding:16px 20px;
+}
+.fx-container{
+  min-height:110px;background:#0c0c14;border-radius:8px;
+  border:1.5px solid var(--border2);
+  display:flex;gap:8px;padding:10px;
+  justify-content:flex-start;align-items:stretch;
+  flex-direction:row;flex-wrap:nowrap;
+  transition:all .55s cubic-bezier(.34,1.56,.64,1);
+}
+.fx-item{
+  width:54px;height:54px;border-radius:7px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Clash Display',sans-serif;font-weight:700;font-size:1rem;
+  transition:all .55s cubic-bezier(.34,1.56,.64,1);
+}
+.fx-item:nth-child(1){background:rgba(127,255,110,.15);color:var(--green);border:1.5px solid var(--green);}
+.fx-item:nth-child(2){background:rgba(255,110,247,.15);color:var(--pink); border:1.5px solid var(--pink);}
+.fx-item:nth-child(3){background:rgba(110,181,255,.15);color:var(--blue); border:1.5px solid var(--blue);}
+.fx-item:nth-child(4){background:rgba(255,224,110,.15);color:var(--yellow);border:1.5px solid var(--yellow);}
+
+.fx-code{
+  background:#09090e;border:1px solid var(--border2);border-radius:8px;
+  padding:10px 16px;font-family:'Fira Code',monospace;font-size:.72rem;line-height:1.7;
+  margin-top:10px;
+}
+.fx-code .kw{color:var(--blue);}.fx-code .val{color:var(--pink);}.fx-code .br{color:var(--muted);}
+
+.fx-controls{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;}
+.fx-group{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;}
+.fx-group-title{font-family:'Fira Code',monospace;font-size:.6rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;}
+.fx-btns{display:flex;flex-wrap:wrap;gap:6px;}
+.fx-btn{
+  background:transparent;border:1.5px solid var(--border2);color:var(--muted);
+  font-family:'Fira Code',monospace;font-size:.65rem;padding:5px 10px;
+  border-radius:5px;cursor:pointer;transition:all .18s;
+}
+.fx-btn:hover{border-color:var(--blue);color:var(--blue);}
+.fx-btn.active{background:var(--pink);border-color:var(--pink);color:#080810;font-weight:700;box-shadow:0 3px 14px rgba(255,110,247,.3);}
+
+@keyframes fx-pop{
+  0%{transform:scale(.7);opacity:0}
+  60%{transform:scale(1.12)}
+  100%{transform:scale(1);opacity:1}
+}
+.fx-pop{animation:fx-pop .4s cubic-bezier(.34,1.56,.64,1) both;}
+@keyframes fx-flash{
+  0%{box-shadow:0 0 0 0 rgba(255,110,247,.5)}
+  70%{box-shadow:0 0 0 10px rgba(255,110,247,0)}
+  100%{box-shadow:0 0 0 0 rgba(255,110,247,0)}
+}
+.fx-flash{animation:fx-flash .5s ease-out;}
+
+/* ═══════════════════════════════════════════
+   SLIDE 4 — CSS
+═══════════════════════════════════════════ */
+#slide-3{
+  background:radial-gradient(ellipse 55% 55% at 85% 85%, rgba(110,181,255,.06) 0%, transparent 60%);
+}
+.css-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;flex:1;min-height:0;}
+.css-props{display:flex;flex-direction:column;gap:10px;overflow-y:auto;}
+.css-prop-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:12px 16px;cursor:pointer;transition:all .2s;
+}
+.css-prop-card:hover,.css-prop-card.active{border-color:var(--blue);background:rgba(110,181,255,.05);}
+.cprop-name{font-family:'Fira Code',monospace;font-size:.78rem;color:var(--blue);margin-bottom:3px;}
+.cprop-desc{font-size:.77rem;color:var(--muted);line-height:1.45;}
+.css-demo-panel{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+  padding:20px;display:flex;flex-direction:column;gap:14px;overflow-y:auto;
+}
+.css-demo-box{
+  width:100%;min-height:90px;background:#0c0c14;border-radius:8px;
+  border:1.5px solid var(--border2);display:flex;align-items:center;
+  justify-content:center;font-size:.85rem;color:var(--text);
+  transition:all .4s cubic-bezier(.4,0,.2,1);overflow:hidden;
+}
+.css-demo-inner{
+  width:60px;height:60px;background:var(--blue);border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  color:#080810;font-weight:700;font-size:.8rem;
+  transition:all .4s cubic-bezier(.4,0,.2,1);
+}
+
+/* ═══════════════════════════════════════════
+   SLIDE 5 — JAVASCRIPT
+═══════════════════════════════════════════ */
+#slide-4{
+  background:radial-gradient(ellipse 50% 60% at 20% 20%, rgba(255,224,110,.05) 0%, transparent 60%);
+}
+.js-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;flex:1;min-height:0;}
+.js-concepts{display:flex;flex-direction:column;gap:10px;overflow-y:auto;}
+.js-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:12px 16px;cursor:pointer;transition:all .2s;
+}
+.js-card:hover,.js-card.js-active{border-color:var(--yellow);background:rgba(255,224,110,.05);}
+.js-card-title{font-family:'Fira Code',monospace;font-size:.78rem;color:var(--yellow);margin-bottom:3px;}
+.js-card-desc{font-size:.77rem;color:var(--muted);line-height:1.45;}
+.js-right{display:flex;flex-direction:column;gap:14px;overflow-y:auto;}
+.js-playground{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+  padding:18px;flex:1;
+}
+.js-play-title{font-size:.72rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;}
+.js-output{
+  min-height:60px;background:#0c0c14;border:1.5px solid var(--border2);
+  border-radius:8px;padding:12px;font-family:'Fira Code',monospace;font-size:.8rem;
+  color:var(--green);line-height:1.6;margin-bottom:12px;
+}
+.js-run-btn{
+  background:var(--yellow);color:#080810;border:none;border-radius:7px;
+  padding:8px 20px;font-family:'Fira Code',monospace;font-size:.78rem;font-weight:600;
+  cursor:pointer;transition:all .2s;
+}
+.js-run-btn:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(255,224,110,.3);}
+
+/* ═══════════════════════════════════════════
+   SLIDE 6 — SUMMARY / END
+═══════════════════════════════════════════ */
+#slide-5{
+  justify-content:center;align-items:center;text-align:center;
+  background:radial-gradient(ellipse 80% 60% at 50% 50%, rgba(127,255,110,.04) 0%, transparent 70%);
+}
+.summary-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;width:100%;max-width:640px;margin:28px 0;}
+.sum-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+  padding:20px;text-align:left;transition:border-color .2s,transform .2s;
+}
+.sum-card:hover{transform:translateY(-3px);}
+.sum-card:nth-child(1){border-top:2px solid var(--green);}
+.sum-card:nth-child(2){border-top:2px solid var(--pink);}
+.sum-card:nth-child(3){border-top:2px solid var(--blue);}
+.sum-card:nth-child(4){border-top:2px solid var(--yellow);}
+.sum-icon{font-size:1.6rem;margin-bottom:6px;}
+.sum-title{font-family:'Clash Display',sans-serif;font-size:1rem;font-weight:700;margin-bottom:4px;}
+.sum-desc{font-size:.75rem;color:var(--muted);line-height:1.5;}
+.end-note{color:var(--muted);font-size:.85rem;}
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+<!-- ══════════════ SLIDE 0 — INTRO ══════════════ -->
+<div class="slide active" id="slide-0">
+  <div class="slide-num-big">01</div>
+  <div style="margin-top:auto;margin-bottom:auto;">
+    <div class="chip chip-green">Web Fundamentals</div>
+    <div class="big-title">
+      <span class="t1">Learn the</span>
+      <span class="t2">Building Blocks</span>
+      <span class="t1">of the Web.</span>
+    </div>
+    <p class="intro-desc">An interactive guide through HTML, CSS Flexbox, CSS Styling, and JavaScript — the four pillars of modern web development.</p>
+    <div class="topic-pills">
+      <span class="pill pill-g">01 · HTML Basics</span>
+      <span class="pill pill-p">02 · Flexbox</span>
+      <span class="pill pill-b">03 · CSS</span>
+      <span class="pill pill-y">04 · JavaScript</span>
+    </div>
+  </div>
+  <p style="margin-top:auto;font-size:.72rem;color:var(--muted);font-family:'Fira Code',monospace;">Use → arrow or nav below to proceed</p>
+</div>
+
+<!-- ══════════════ SLIDE 1 — HTML BASICS ══════════════ -->
+<div class="slide" id="slide-1">
+  <div class="slide-num-big">02</div>
+  <div class="chip chip-green">01 · HTML Basics</div>
+  <h2 class="slide-title">Structure of the Web</h2>
+  <p class="slide-sub">HTML uses <em>tags</em> to define elements. Click any tag to see it in action.</p>
+  <div class="html-grid">
+    <div class="tag-cards" id="tagCards">
+      <div class="tag-card highlight" data-tag="h1" onclick="selectTag(this)">
+        <div class="tc-badge">&lt;h1&gt;</div>
+        <div class="tc-info"><strong>Heading</strong><p>Main heading. h1–h6 define importance. Use only one h1 per page.</p></div>
+      </div>
+      <div class="tag-card" data-tag="p" onclick="selectTag(this)">
+        <div class="tc-badge">&lt;p&gt;</div>
+        <div class="tc-info"><strong>Paragraph</strong><p>Block of text. The most common element for body content.</p></div>
+      </div>
+      <div class="tag-card" data-tag="a" onclick="selectTag(this)">
+        <div class="tc-badge">&lt;a&gt;</div>
+        <div class="tc-info"><strong>Anchor / Link</strong><p>Creates a hyperlink using the <code>href</code> attribute.</p></div>
+      </div>
+      <div class="tag-card" data-tag="img" onclick="selectTag(this)">
+        <div class="tc-badge">&lt;img&gt;</div>
+        <div class="tc-info"><strong>Image</strong><p>Embeds an image. Self-closing tag — uses <code>src</code> & <code>alt</code>.</p></div>
+      </div>
+      <div class="tag-card" data-tag="ul" onclick="selectTag(this)">
+        <div class="tc-badge">&lt;ul&gt; / &lt;li&gt;</div>
+        <div class="tc-info"><strong>List</strong><p>Unordered list with bullet points using <code>&lt;li&gt;</code> items.</p></div>
+      </div>
+      <div class="tag-card" data-tag="div" onclick="selectTag(this)">
+        <div class="tc-badge">&lt;div&gt;</div>
+        <div class="tc-info"><strong>Division</strong><p>Generic container. Used to group elements for layout & styling.</p></div>
+      </div>
+    </div>
+    <div class="html-preview">
+      <div id="htmlCodeBlock" class="code-block" style="font-size:.72rem;flex-shrink:0;"></div>
+      <div style="font-size:.6rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin:4px 0 6px;">Rendered Output</div>
+      <div class="preview-rendered" id="htmlRendered"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ SLIDE 2 — FLEXBOX ══════════════ -->
+<div class="slide" id="slide-2">
+  <div class="slide-num-big">03</div>
+  <div class="chip chip-pink">02 · Flexbox</div>
+  <h2 class="slide-title">CSS Flexbox Layout</h2>
+  <p class="slide-sub">Click any property button below — watch the boxes animate live!</p>
+  <div class="flex-playground-wrap">
+    <div class="fx-preview">
+      <div class="fx-container" id="fxContainer">
+        <div class="fx-item">A</div>
+        <div class="fx-item">B</div>
+        <div class="fx-item">C</div>
+        <div class="fx-item">D</div>
+      </div>
+      <div class="fx-code">
+        <span class="br">.box {</span><br>
+        &nbsp;&nbsp;<span class="kw">display</span>: <span class="val">flex</span>;<br>
+        &nbsp;&nbsp;<span class="kw">justify-content</span>: <span class="val" id="fxCodeJC">flex-start</span>;<br>
+        &nbsp;&nbsp;<span class="kw">align-items</span>: <span class="val" id="fxCodeAI">stretch</span>;<br>
+        &nbsp;&nbsp;<span class="kw">flex-direction</span>: <span class="val" id="fxCodeFD">row</span>;<br>
+        <span class="br">}</span>
+      </div>
+    </div>
+    <div class="fx-controls">
+          <div class="fx-group">
+        <div class="fx-group-title">flex-direction</div>
+        <div class="fx-btns" id="fxFD">
+          <button class="fx-btn active" data-prop="flexDirection" data-val="row" data-code="fxCodeFD">row</button>
+          <button class="fx-btn" data-prop="flexDirection" data-val="row-reverse" data-code="fxCodeFD">row-reverse</button>
+          <button class="fx-btn" data-prop="flexDirection" data-val="column" data-code="fxCodeFD">column</button>
+          <button class="fx-btn" data-prop="flexDirection" data-val="column-reverse" data-code="fxCodeFD">column-reverse</button>
+        </div>
+      </div>  
+      <div class="fx-group">
+        <div class="fx-group-title">justify-content</div>
+        <div class="fx-btns" id="fxJC">
+          <button class="fx-btn active" data-prop="justifyContent" data-val="flex-start" data-code="fxCodeJC">flex-start</button>
+          <button class="fx-btn" data-prop="justifyContent" data-val="center" data-code="fxCodeJC">center</button>
+          <button class="fx-btn" data-prop="justifyContent" data-val="flex-end" data-code="fxCodeJC">flex-end</button>
+          <button class="fx-btn" data-prop="justifyContent" data-val="space-between" data-code="fxCodeJC">space-between</button>
+          <button class="fx-btn" data-prop="justifyContent" data-val="space-around" data-code="fxCodeJC">space-around</button>
+          <button class="fx-btn" data-prop="justifyContent" data-val="space-evenly" data-code="fxCodeJC">space-evenly</button>
+        </div>
+      </div>
+      <div class="fx-group">
+        <div class="fx-group-title">align-items</div>
+        <div class="fx-btns" id="fxAI">
+          <button class="fx-btn active" data-prop="alignItems" data-val="stretch" data-code="fxCodeAI">stretch</button>
+          <button class="fx-btn" data-prop="alignItems" data-val="flex-start" data-code="fxCodeAI">flex-start</button>
+          <button class="fx-btn" data-prop="alignItems" data-val="center" data-code="fxCodeAI">center</button>
+          <button class="fx-btn" data-prop="alignItems" data-val="flex-end" data-code="fxCodeAI">flex-end</button>
+        </div>
+      </div>
+  
+      <div class="fx-group">
+        <div class="fx-group-title">flex-wrap</div>
+        <div class="fx-btns" id="fxFW">
+          <button class="fx-btn active" data-prop="flexWrap" data-val="nowrap" data-code="fxCodeFD">nowrap</button>
+          <button class="fx-btn" data-prop="flexWrap" data-val="wrap" data-code="fxCodeFD">wrap</button>
+          <button class="fx-btn" data-prop="flexWrap" data-val="wrap-reverse" data-code="fxCodeFD">wrap-reverse</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ SLIDE 3 — CSS ══════════════ -->
+<div class="slide" id="slide-3">
+  <div class="slide-num-big">04</div>
+  <div class="chip chip-blue">03 · CSS</div>
+  <h2 class="slide-title">Styling with CSS</h2>
+  <p class="slide-sub">CSS makes things beautiful. Click a property to see it applied live.</p>
+  <div class="css-grid">
+    <div class="css-props" id="cssProps">
+      <div class="css-prop-card active" onclick="selectCSS(this,'color','#7fff6e')">
+        <div class="cprop-name">color</div>
+        <div class="cprop-desc">Sets the text color. Accepts names, hex, rgb, hsl values.</div>
+      </div>
+      <div class="css-prop-card" onclick="selectCSS(this,'background','linear-gradient(135deg,#6eb5ff,#ff6ef7)')">
+        <div class="cprop-name">background</div>
+        <div class="cprop-desc">Sets the background. Can be a solid color, gradient, or image.</div>
+      </div>
+      <div class="css-prop-card" onclick="selectCSS(this,'borderRadius','50%')">
+        <div class="cprop-name">border-radius</div>
+        <div class="cprop-desc">Rounds the corners. Use 50% to make a circle from a square.</div>
+      </div>
+      <div class="css-prop-card" onclick="selectCSS(this,'transform','rotate(45deg) scale(1.3)')">
+        <div class="cprop-name">transform</div>
+        <div class="cprop-desc">Rotates, scales, skews or translates an element visually.</div>
+      </div>
+      <div class="css-prop-card" onclick="selectCSS(this,'boxShadow','0 0 30px rgba(110,181,255,.8)')">
+        <div class="cprop-name">box-shadow</div>
+        <div class="cprop-desc">Adds a shadow around the element. Great for depth & glow effects.</div>
+      </div>
+      <div class="css-prop-card" onclick="selectCSS(this,'opacity','0.3')">
+        <div class="cprop-name">opacity</div>
+        <div class="cprop-desc">Controls transparency. 0 = invisible, 1 = fully opaque.</div>
+      </div>
+      <div class="css-prop-card" onclick="selectCSS(this,'fontSize','1.6rem')">
+        <div class="cprop-name">font-size</div>
+        <div class="cprop-desc">Sets the size of text using px, em, rem, or % units.</div>
+      </div>
+    </div>
+    <div class="css-demo-panel">
+      <div style="font-size:.6rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);">Live Demo</div>
+      <div class="css-demo-box">
+        <div class="css-demo-inner" id="cssDemoEl">Box</div>
+      </div>
+      <div class="code-block" id="cssCodeDisplay" style="font-size:.73rem;flex:1;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ SLIDE 4 — JAVASCRIPT ══════════════ -->
+<div class="slide" id="slide-4">
+  <div class="slide-num-big">05</div>
+  <div class="chip chip-yellow">04 · JavaScript</div>
+  <h2 class="slide-title">Logic &amp; Interactivity</h2>
+  <p class="slide-sub">JS makes pages dynamic. Click a concept, then hit Run to execute it!</p>
+  <div class="js-grid">
+    <div class="js-concepts" id="jsConcepts">
+      <div class="js-card js-active" onclick="selectJS(this,0)">
+        <div class="js-card-title">Variables</div>
+        <div class="js-card-desc">Store data using <code>let</code>, <code>const</code>, or <code>var</code>.</div>
+      </div>
+      <div class="js-card" onclick="selectJS(this,1)">
+        <div class="js-card-title">Functions</div>
+        <div class="js-card-desc">Reusable blocks of code that perform a task.</div>
+      </div>
+      <div class="js-card" onclick="selectJS(this,2)">
+        <div class="js-card-title">DOM Manipulation</div>
+        <div class="js-card-desc">Select & change HTML elements from JavaScript.</div>
+      </div>
+      <div class="js-card" onclick="selectJS(this,3)">
+        <div class="js-card-title">Events</div>
+        <div class="js-card-desc">React to user actions like clicks, keypresses, hovers.</div>
+      </div>
+      <div class="js-card" onclick="selectJS(this,4)">
+        <div class="js-card-title">Arrays & Loops</div>
+        <div class="js-card-desc">Store multiple values and iterate over them.</div>
+      </div>
+      <div class="js-card" onclick="selectJS(this,5)">
+        <div class="js-card-title">Conditionals</div>
+        <div class="js-card-desc">Make decisions with <code>if</code>, <code>else</code>, and <code>switch</code>.</div>
+      </div>
+    </div>
+    <div class="js-right">
+      <div class="js-playground">
+        <div class="js-play-title">Code Example</div>
+        <div class="code-block" id="jsCodeBlock" style="font-size:.72rem;margin-bottom:12px;"></div>
+        <div class="js-play-title">Output</div>
+        <div class="js-output" id="jsOutput">// Click Run to execute</div>
+        <button class="js-run-btn" onclick="runJS()">▶ Run</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ SLIDE 5 — SUMMARY ══════════════ -->
+<div class="slide" id="slide-5">
+  <div class="slide-num-big">06</div>
+  <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;text-align:center;">
+    <div class="chip chip-green">Summary</div>
+    <h1 class="slide-title" style="font-size:clamp(1.8rem,4vw,3rem);">You've covered the basics!</h1>
+    <p style="color:var(--muted);font-size:.9rem;max-width:480px;line-height:1.7;margin-bottom:4px;">
+      These four technologies work together to build every website you've ever visited.
+    </p>
+    <div class="summary-grid">
+      <div class="sum-card">
+        <div class="sum-icon">🏗️</div>
+        <div class="sum-title">HTML</div>
+        <div class="sum-desc">Provides the structure and content — headings, paragraphs, images, links.</div>
+      </div>
+      <div class="sum-card">
+        <div class="sum-icon">📦</div>
+        <div class="sum-title">Flexbox</div>
+        <div class="sum-desc">A CSS layout model to align & distribute elements in a container.</div>
+      </div>
+      <div class="sum-card">
+        <div class="sum-icon">🎨</div>
+        <div class="sum-title">CSS</div>
+        <div class="sum-desc">Controls visual appearance — colors, fonts, spacing, animations.</div>
+      </div>
+      <div class="sum-card">
+        <div class="sum-icon">⚡</div>
+        <div class="sum-title">JavaScript</div>
+        <div class="sum-desc">Adds behavior and interactivity — events, logic, DOM updates.</div>
+      </div>
+    </div>
+    <p class="end-note">Keep building. Every expert was once a beginner. 🚀</p>
+  </div>
+</div>
+
+</div><!-- /deck -->
+
+<!-- NAV BAR -->
+<nav class="navbar">
+  <button class="nav-btn" id="prevBtn" onclick="navigate(-1)">←</button>
+  <div class="nav-dots" id="navDots"></div>
+  <button class="nav-btn" id="nextBtn" onclick="navigate(1)">→</button>
+  <span class="slide-counter" id="slideCounter">1 / 6</span>
+</nav>
+
+<script>
+/* ═══════════════════════════════════
+   SLIDE NAVIGATION
+═══════════════════════════════════ */
+const slides = document.querySelectorAll('.slide');
+const dotsContainer = document.getElementById('navDots');
+const counter = document.getElementById('slideCounter');
+let current = 0;
+
+// Build dots
+slides.forEach((_,i) => {
+  const d = document.createElement('div');
+  d.className = 'dot' + (i===0?' active':'');
+  d.onclick = () => goTo(i);
+  dotsContainer.appendChild(d);
+});
+
+function goTo(idx){
+  slides[current].classList.remove('active');
+  slides[current].classList.add('exit');
+  setTimeout(()=>slides[current].classList.remove('exit'), 450);
+  current = idx;
+  slides[current].classList.add('active');
+  document.querySelectorAll('.dot').forEach((d,i)=>d.classList.toggle('active',i===current));
+  counter.textContent = `${current+1} / ${slides.length}`;
+}
+
+function navigate(dir){
+  const next = Math.max(0, Math.min(slides.length-1, current+dir));
+  if(next !== current) goTo(next);
+}
+
+document.addEventListener('keydown', e => {
+  if(e.key==='ArrowRight'||e.key==='ArrowDown') navigate(1);
+  if(e.key==='ArrowLeft'||e.key==='ArrowUp')  navigate(-1);
+});
+
+/* ═══════════════════════════════════
+   SLIDE 2 — HTML TAG SELECTOR
+═══════════════════════════════════ */
+const htmlExamples = {
+  h1: {
+    code: `<span class="tag">&lt;h1&gt;</span>Hello, World!<span class="tag">&lt;/h1&gt;</span>\n<span class="tag">&lt;h2&gt;</span>Subheading<span class="tag">&lt;/h2&gt;</span>`,
+    rendered: `<h1>Hello, World!</h1><h2>Subheading</h2>`
+  },
+  p: {
+    code: `<span class="tag">&lt;p&gt;</span>This is a paragraph of text.\nParagraphs are block-level elements.<span class="tag">&lt;/p&gt;</span>`,
+    rendered: `<p>This is a paragraph of text. Paragraphs are block-level elements.</p>`
+  },
+  a: {
+    code: `<span class="tag">&lt;a</span> <span class="attr">href</span>=<span class="val">"https://example.com"</span><span class="tag">&gt;</span>\n  Visit Example.com\n<span class="tag">&lt;/a&gt;</span>`,
+    rendered: `<a href="#">Visit Example.com →</a>`
+  },
+  img: {
+    code: `<span class="tag">&lt;img</span>\n  <span class="attr">src</span>=<span class="val">"photo.jpg"</span>\n  <span class="attr">alt</span>=<span class="val">"A photo"</span>\n<span class="tag">/&gt;</span>`,
+    rendered: `<img-placeholder>[ 🖼 Image: photo.jpg ]</img-placeholder>`
+  },
+  ul: {
+    code: `<span class="tag">&lt;ul&gt;</span>\n  <span class="tag">&lt;li&gt;</span>HTML<span class="tag">&lt;/li&gt;</span>\n  <span class="tag">&lt;li&gt;</span>CSS<span class="tag">&lt;/li&gt;</span>\n  <span class="tag">&lt;li&gt;</span>JavaScript<span class="tag">&lt;/li&gt;</span>\n<span class="tag">&lt;/ul&gt;</span>`,
+    rendered: `<ul><li>HTML</li><li>CSS</li><li>JavaScript</li></ul>`
+  },
+  div: {
+    code: `<span class="tag">&lt;div</span> <span class="attr">class</span>=<span class="val">"container"</span><span class="tag">&gt;</span>\n  <span class="com">&lt;!-- group elements here --&gt;</span>\n  <span class="tag">&lt;p&gt;</span>Inside a div<span class="tag">&lt;/p&gt;</span>\n<span class="tag">&lt;/div&gt;</span>`,
+    rendered: `<p style="border:1px dashed #444;padding:8px;border-radius:4px;font-size:.8rem">[div container]<br>Inside a div</p>`
+  }
+};
+
+function selectTag(el){
+  document.querySelectorAll('.tag-card').forEach(c=>c.classList.remove('highlight'));
+  el.classList.add('highlight');
+  const tag = el.dataset.tag;
+  document.getElementById('htmlCodeBlock').innerHTML = htmlExamples[tag].code;
+  document.getElementById('htmlRendered').innerHTML = htmlExamples[tag].rendered;
+}
+// Init
+selectTag(document.querySelector('.tag-card[data-tag="h1"]'));
+
+/* ═══════════════════════════════════
+   SLIDE 3 — FLEXBOX
+═══════════════════════════════════ */
+const fxContainer = document.getElementById('fxContainer');
+const fxItems = fxContainer.querySelectorAll('.fx-item');
+
+document.querySelectorAll('.fx-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const prop = btn.dataset.prop;
+    const val  = btn.dataset.val;
+    const codeId = btn.dataset.code;
+
+    btn.closest('.fx-btns').querySelectorAll('.fx-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+
+    fxContainer.style[prop] = val;
+
+    // Update code
+    if(codeId === 'fxCodeJC') document.getElementById('fxCodeJC').textContent = val;
+    if(codeId === 'fxCodeAI') document.getElementById('fxCodeAI').textContent = val;
+    if(codeId === 'fxCodeFD') document.getElementById('fxCodeFD').textContent = val;
+
+    if(prop === 'flexDirection') fxContainer.style.minHeight = val.includes('column') ? '220px' : '110px';
+
+    fxContainer.classList.remove('fx-flash');
+    void fxContainer.offsetWidth;
+    fxContainer.classList.add('fx-flash');
+
+    fxItems.forEach((item,i)=>{
+      item.classList.remove('fx-pop');
+      void item.offsetWidth;
+      item.style.animationDelay = (i*.07)+'s';
+      item.classList.add('fx-pop');
+    });
+  });
+});
+
+// Map fx buttons to correct code ids
+document.querySelectorAll('#fxJC .fx-btn').forEach(b=>b.dataset.code='fxCodeJC');
+document.querySelectorAll('#fxAI .fx-btn').forEach(b=>b.dataset.code='fxCodeAI');
+document.querySelectorAll('#fxFD .fx-btn, #fxFW .fx-btn').forEach(b=>b.dataset.code='fxCodeFD');
+
+/* ═══════════════════════════════════
+   SLIDE 4 — CSS DEMOS
+═══════════════════════════════════ */
+const cssEl = document.getElementById('cssDemoEl');
+const cssCode = document.getElementById('cssCodeDisplay');
+
+const cssExamples = {
+  color:        { text:'color: #7fff6e;', label:'color', val:'#7fff6e' },
+  background:   { text:'background:\n  linear-gradient(\n    135deg,\n    #6eb5ff,\n    #ff6ef7\n  );', label:'background', val:'linear-gradient(135deg,#6eb5ff,#ff6ef7)' },
+  borderRadius: { text:'border-radius: 50%;', label:'border-radius', val:'50%' },
+  transform:    { text:'transform:\n  rotate(45deg)\n  scale(1.3);', label:'transform', val:'rotate(45deg) scale(1.3)' },
+  boxShadow:    { text:'box-shadow:\n  0 0 30px\n  rgba(110,181,255,.8);', label:'box-shadow', val:'0 0 30px rgba(110,181,255,.8)' },
+  opacity:      { text:'opacity: 0.3;', label:'opacity', val:'0.3' },
+  fontSize:     { text:'font-size: 1.6rem;', label:'font-size', val:'1.6rem' },
+};
+
+let currentCSS = null;
+const defaultCSS = {background:'#6eb5ff',color:'#080810',borderRadius:'8px',transform:'none',boxShadow:'none',opacity:'1',fontSize:'0.8rem'};
+
+function selectCSS(el, prop, val){
+  document.querySelectorAll('.css-prop-card').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+
+  // Reset
+  Object.assign(cssEl.style, defaultCSS);
+  // Apply
+  cssEl.style[prop] = val;
+
+  const ex = Object.values(cssExamples).find(e=>e.label === prop || cssEl.style[prop]);
+  const codeText = cssExamples[prop] ? cssExamples[prop].text : `${prop}: ${val};`;
+  cssCode.innerHTML = `<span class="plain">.box {</span><br>&nbsp;&nbsp;<span class="attr">${codeText.replace(/\n/g,'<br>&nbsp;&nbsp;')}</span><br><span class="plain">}</span>`;
+}
+
+// Init
+selectCSS(document.querySelector('.css-prop-card'), 'color', '#7fff6e');
+
+/* ═══════════════════════════════════
+   SLIDE 5 — JAVASCRIPT
+═══════════════════════════════════ */
+const jsExamples = [
+  {
+    code: `<span class="kw">let</span> <span class="plain">name</span> = <span class="str">"Alice"</span>;\n<span class="kw">const</span> <span class="plain">age</span> = <span class="str">25</span>;\n<span class="plain">console</span>.<span class="fn">log</span>(<span class="str">\`Hello, \${name}!\`</span>);\n<span class="plain">console</span>.<span class="fn">log</span>(<span class="str">\`Age: \${age}\`</span>);`,
+    run: () => `Hello, Alice!\nAge: 25`
+  },
+  {
+    code: `<span class="kw">function</span> <span class="fn">greet</span>(<span class="plain">name</span>) {\n  <span class="kw">return</span> <span class="str">\`Hey, \${name}! 👋\`</span>;\n}\n\n<span class="plain">console</span>.<span class="fn">log</span>(<span class="fn">greet</span>(<span class="str">"World"</span>));\n<span class="plain">console</span>.<span class="fn">log</span>(<span class="fn">greet</span>(<span class="str">"Coder"</span>));`,
+    run: () => `Hey, World! 👋\nHey, Coder! 👋`
+  },
+  {
+    code: `<span class="com">// Select an element</span>\n<span class="kw">const</span> <span class="plain">btn</span> = <span class="plain">document</span>\n  .<span class="fn">getElementById</span>(<span class="str">"myBtn"</span>);\n\n<span class="com">// Change its text</span>\n<span class="plain">btn</span>.<span class="plain">textContent</span> = <span class="str">"Clicked!"</span>;\n<span class="plain">btn</span>.<span class="plain">style</span>.<span class="plain">color</span> = <span class="str">"#7fff6e"</span>;`,
+    run: () => `Element selected ✓\nbtn.textContent = "Clicked!"\nbtn.style.color = "#7fff6e"\n\nDOM updated successfully!`
+  },
+  {
+    code: `<span class="plain">document</span>.<span class="fn">addEventListener</span>(\n  <span class="str">"click"</span>,\n  <span class="plain">e</span> => {\n    <span class="plain">console</span>.<span class="fn">log</span>(\n      <span class="str">\`Clicked at \${e.clientX}, \${e.clientY}\`</span>\n    );\n  }\n);`,
+    run: () => `Event listener attached ✓\n\nSimulated click event:\nClicked at 320, 240\nClicked at 512, 180`
+  },
+  {
+    code: `<span class="kw">const</span> <span class="plain">langs</span> = [<span class="str">"HTML"</span>, <span class="str">"CSS"</span>, <span class="str">"JS"</span>];\n\n<span class="plain">langs</span>.<span class="fn">forEach</span>((<span class="plain">lang</span>, <span class="plain">i</span>) => {\n  <span class="plain">console</span>.<span class="fn">log</span>(\n    <span class="str">\`\${i+1}. \${lang}\`</span>\n  );\n});`,
+    run: () => `1. HTML\n2. CSS\n3. JS`
+  },
+  {
+    code: `<span class="kw">const</span> <span class="plain">score</span> = <span class="str">85</span>;\n\n<span class="kw">if</span> (<span class="plain">score</span> >= <span class="str">90</span>) {\n  <span class="plain">console</span>.<span class="fn">log</span>(<span class="str">"A 🏆"</span>);\n} <span class="kw">else if</span> (<span class="plain">score</span> >= <span class="str">80</span>) {\n  <span class="plain">console</span>.<span class="fn">log</span>(<span class="str">"B 👍"</span>);\n} <span class="kw">else</span> {\n  <span class="plain">console</span>.<span class="fn">log</span>(<span class="str">"Keep going 💪"</span>);\n}`,
+    run: () => `score = 85\n\n→ Checking conditions...\n→ score >= 90? No\n→ score >= 80? Yes!\n\nB 👍`
+  }
+];
+
+let currentJS = 0;
+
+function selectJS(el, idx){
+  document.querySelectorAll('.js-card').forEach(c=>c.classList.remove('js-active'));
+  el.classList.add('js-active');
+  currentJS = idx;
+  document.getElementById('jsCodeBlock').innerHTML = jsExamples[idx].code;
+  document.getElementById('jsOutput').textContent = '// Click ▶ Run to execute';
+}
+
+function runJS(){
+  const out = document.getElementById('jsOutput');
+  out.style.color = 'var(--muted)';
+  out.textContent = 'Running...';
+  setTimeout(()=>{
+    out.style.color = 'var(--green)';
+    out.textContent = jsExamples[currentJS].run();
+  }, 400);
+}
+
+// Init
+selectJS(document.querySelector('.js-card'), 0);
+</script>
+</body>
+</html>
